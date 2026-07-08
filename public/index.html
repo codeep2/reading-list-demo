@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>我的读书清单</title>
+<style>
+  body { font-family: -apple-system, sans-serif; max-width: 640px; margin: 40px auto; color: #222; }
+  h1 { font-size: 22px; }
+  .tabs { margin: 16px 0; }
+  .tabs button { border: 1px solid #ccc; background: #fff; padding: 6px 14px; margin-right: 8px; border-radius: 6px; cursor: pointer; }
+  .tabs button.active { background: #222; color: #fff; border-color: #222; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid #eee; border-radius: 8px; margin-bottom: 8px; }
+  .title { font-weight: 600; }
+  .author { color: #888; font-size: 13px; margin-left: 8px; }
+  .star { cursor: pointer; font-size: 20px; background: none; border: none; }
+  .star.active { color: #f5a623; }
+  .star:not(.active) { color: #ccc; }
+</style>
+</head>
+<body>
+  <h1>我的读书清单</h1>
+  <div class="tabs">
+    <button data-status="" class="active">全部</button>
+    <button data-status="想读">想读</button>
+    <button data-status="在读">在读</button>
+    <button data-status="已读">已读</button>
+  </div>
+  <ul id="list"></ul>
+
+  <script>
+    let currentStatus = "";
+
+    async function loadBooks() {
+      const url = currentStatus ? `/api/books?status=${encodeURIComponent(currentStatus)}` : "/api/books";
+      const res = await fetch(url);
+      const { data } = await res.json();
+      render(data);
+    }
+
+    function render(books) {
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      for (const b of books) {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span><span class="title">${b.title}</span><span class="author">${b.author}</span></span>
+          <button class="star ${b.favorite ? "active" : ""}" data-id="${b.id}">★</button>
+        `;
+        list.appendChild(li);
+      }
+      document.querySelectorAll(".star").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await fetch(`/api/books/${btn.dataset.id}/favorite`, { method: "PATCH" });
+          loadBooks();
+        });
+      });
+    }
+
+    document.querySelectorAll(".tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentStatus = btn.dataset.status;
+        loadBooks();
+      });
+    });
+
+    loadBooks();
+  </script>
+</body>
+</html>
